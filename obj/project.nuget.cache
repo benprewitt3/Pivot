@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "NkxpyBD6Fis=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\benpr\\Pivot\\Pivot\\Pivot.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\benpr\\.nuget\\packages\\microsoft.web.webview2\\1.0.3650.58\\microsoft.web.webview2.1.0.3650.58.nupkg.sha512"
+  ],
+  "logs": []
+}

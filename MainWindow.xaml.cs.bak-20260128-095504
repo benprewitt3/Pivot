@@ -1,0 +1,368 @@
+﻿using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using WF = System.Windows.Forms;
+
+namespace Pivot
+{
+    public partial class MainWindow : Window
+    {
+        private readonly string _appDir;
+        private readonly string _cfgPath;
+        private ShellConfig _cfg = new();
+
+        private WF.Panel? _hostPanel;
+        private IntPtr _embeddedHwnd = IntPtr.Zero;
+
+        private bool _chatOpen = false;
+        private bool _chatInitialized = false;
+        private bool _railCollapsed = false;
+
+        public MainWindow()
+        {
+            InitializeComponent();
+
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+
+            _appDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "Pivot"
+            );
+            Directory.CreateDirectory(_appDir);
+
+            _cfgPath = Path.Combine(_appDir, "config.json");
+            LoadOrCreateConfig();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            // WinForms panel host for Encompass
+            _hostPanel = new WF.Panel
+            {
+                Dock = WF.DockStyle.Fill,
+                BackColor = System.Drawing.Color.White,
+                TabStop = true
+            };
+
+            EncompassHost.Child = _hostPanel;
+            _hostPanel.Resize += (_, __) => ResizeEmbedded();
+            _hostPanel.MouseDown += (_, __) => ForceKeyboardToEncompass();
+            _hostPanel.GotFocus += (_, __) => ForceKeyboardToEncompass();
+
+            // Default selection
+            SetActiveNav(NavHomeBtn);
+            try { MainTabs.SelectedIndex = 0; } catch { }
+
+            // Encompass bar hidden unless Encompass tab selected
+            SetEncompassBarVisibility();
+
+            // Chat: widget always visible, drawer closed
+            SetChatOpen(false);
+        }
+
+        // ---------------- LEFT NAV (single selection only) ----------------
+        private void SetActiveNav(ToggleButton active)
+        {
+            try
+            {
+                NavHomeBtn.IsChecked = false;
+                NavMyDayBtn.IsChecked = false;
+                NavEncBtn.IsChecked = false;
+                NavTEBtn.IsChecked = false;
+                NavSNBtn.IsChecked = false;
+                NavOutBtn.IsChecked = false;
+                NavRCBtn.IsChecked = false;
+
+                active.IsChecked = true;
+            }
+            catch { }
+        }
+
+        private void Nav_Home_Click(object s, RoutedEventArgs e) { SetActiveNav(NavHomeBtn); MainTabs.SelectedIndex = 0; }
+        private void Nav_MyDay_Click(object s, RoutedEventArgs e) { SetActiveNav(NavMyDayBtn); MainTabs.SelectedIndex = 1; }
+        private void Nav_Encompass_Click(object s, RoutedEventArgs e) { SetActiveNav(NavEncBtn); MainTabs.SelectedIndex = 2; }
+        private void Nav_TE_Click(object s, RoutedEventArgs e) { SetActiveNav(NavTEBtn); MainTabs.SelectedIndex = 3; }
+        private void Nav_SN_Click(object s, RoutedEventArgs e) { SetActiveNav(NavSNBtn); MainTabs.SelectedIndex = 4; }
+        private void Nav_Outlook_Click(object s, RoutedEventArgs e) { SetActiveNav(NavOutBtn); MainTabs.SelectedIndex = 5; }
+        private void Nav_RC_Click(object s, RoutedEventArgs e) { SetActiveNav(NavRCBtn); MainTabs.SelectedIndex = 6; }
+
+        private void RailToggle_Click(object sender, RoutedEventArgs e)
+        {
+            _railCollapsed = !_railCollapsed;
+
+            try { RailCol.Width = new GridLength(_railCollapsed ? 76 : 240); } catch { }
+
+            var vis = _railCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+            TrySetVis("LblHome", vis);
+            TrySetVis("LblMyDay", vis);
+            TrySetVis("LblEncompass", vis);
+            TrySetVis("LblTE", vis);
+            TrySetVis("LblSN", vis);
+            TrySetVis("LblOutlook", vis);
+            TrySetVis("LblRC", vis);
+
+            // hide slogan/copyright when collapsed? keep visible; user didn’t ask to hide
+        }
+
+        private void TrySetVis(string elementName, Visibility vis)
+        {
+            try
+            {
+                var fe = (FrameworkElement)FindName(elementName);
+                fe.Visibility = vis;
+            }
+            catch { }
+        }
+
+        // ---------------- TAB CHANGED ----------------
+        private void MainTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            SetEncompassBarVisibility();
+
+            // Auto-launch Encompass when tab selected
+            if (MainTabs.SelectedIndex == 2)
+            {
+                Encompass_Launch_Click(null, null);
+            }
+        }
+
+        private void SetEncompassBarVisibility()
+        {
+            try
+            {
+                // Encompass tab is index 2 in our XAML
+                EncompassTopBar.Visibility = (MainTabs.SelectedIndex == 2) ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch { }
+        }
+
+        // ---------------- CHAT: widget always visible unless drawer open ----------------
+        private void ChatToggle_Click(object sender, RoutedEventArgs e)
+        {
+            SetChatOpen(!_chatOpen);
+        }
+
+        private async void SetChatOpen(bool open)
+        {
+            _chatOpen = open;
+
+            try
+            {
+                if (open)
+                {
+                    // Expand right column into drawer width
+                    ChatCol.Width = new GridLength(_cfg.ChatWidth > 0 ? _cfg.ChatWidth : 380);
+                    ChatDrawer.Visibility = Visibility.Visible;
+                    ChatPeek.Visibility = Visibility.Collapsed;
+
+                    if (!_chatInitialized)
+                    {
+                        ChatView.Source = new Uri(_cfg.ChatUrl);
+                        _chatInitialized = true;
+
+                        await Task.Delay(900);
+                        TryInjectChatWidgetCss();
+                    }
+                }
+                else
+                {
+                    // Collapse to small “widget” width
+                    ChatDrawer.Visibility = Visibility.Collapsed;
+                    ChatPeek.Visibility = Visibility.Visible;
+                    ChatCol.Width = new GridLength(72);
+                }
+            }
+            catch { }
+        }
+
+        private async void TryInjectChatWidgetCss()
+        {
+            try
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    await Task.Delay(700);
+                    string js = @"
+(function(){
+  const css = `
+    html, body { background: transparent !important; overflow: hidden !important; }
+    header, nav, footer, .site-header, .site-footer, .navbar, .menu, .wp-block-navigation { display:none !important; }
+    body { transform: scale(0.92); transform-origin: top left; width: 109%; height: 109%; }
+  `;
+  const style = document.createElement('style');
+  style.innerHTML = css;
+  document.head.appendChild(style);
+})();";
+                    await ChatView.ExecuteScriptAsync(js);
+                }
+            }
+            catch { }
+        }
+
+        // ---------------- WIDGET sliders -> ScrollViewer offsets ----------------
+        private void WidgetSlider_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            try
+            {
+                if (sender is not Slider sl) return;
+
+                // Map slider to its matching ScrollViewer by name prefix
+                // SL_Unanswered -> SV_Unanswered, etc.
+                string svName = sl.Name.Replace("SL_", "SV_");
+                var sv = FindName(svName) as ScrollViewer;
+                if (sv == null) return;
+
+                // compute max scroll after layout
+                double max = sv.ScrollableHeight;
+                if (max <= 0) return;
+
+                double pct = sl.Value / 100.0;
+                sv.ScrollToVerticalOffset(max * pct);
+            }
+            catch { }
+        }
+
+        // ---------------- CONFIG ----------------
+        private void LoadOrCreateConfig()
+        {
+            try
+            {
+                if (File.Exists(_cfgPath))
+                {
+                    var json = File.ReadAllText(_cfgPath);
+                    var cfg = JsonSerializer.Deserialize<ShellConfig>(json);
+                    if (cfg != null) _cfg = cfg;
+                }
+                else
+                {
+                    SaveConfig();
+                }
+            }
+            catch
+            {
+                _cfg = new ShellConfig();
+                SaveConfig();
+            }
+        }
+
+        private void SaveConfig()
+        {
+            var json = JsonSerializer.Serialize(_cfg, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(_cfgPath, json);
+        }
+
+        // ---------------- ENCOMPASS (keeps your existing embed behavior) ----------------
+        private async void Encompass_Launch_Click(object sender, RoutedEventArgs e)
+        {
+            if (_hostPanel == null) return;
+
+            if (_embeddedHwnd != IntPtr.Zero)
+            {
+                ResizeEmbedded();
+                ForceKeyboardToEncompass();
+                return;
+            }
+
+            try
+            {
+                Process.Start(_cfg.EncompassLauncherPath);
+            }
+            catch
+            {
+                System.Windows.MessageBox.Show("Failed to launch Encompass.", "Pivot");
+                return;
+            }
+
+            var sw = Stopwatch.StartNew();
+            IntPtr hwnd = IntPtr.Zero;
+
+            while (sw.Elapsed < TimeSpan.FromSeconds(60))
+            {
+                await Task.Delay(500);
+
+                var proc = Process.GetProcessesByName("Encompass").FirstOrDefault();
+                if (proc == null || proc.HasExited)
+                    continue;
+
+                hwnd = proc.MainWindowHandle;
+                if (hwnd != IntPtr.Zero)
+                    break;
+            }
+
+            if (hwnd == IntPtr.Zero)
+            {
+                System.Windows.MessageBox.Show("Could not find Encompass window.", "Pivot");
+                return;
+            }
+
+            _embeddedHwnd = hwnd;
+
+            NativeMethods.SetParent(_embeddedHwnd, _hostPanel.Handle);
+            ResizeEmbedded();
+            ForceKeyboardToEncompass();
+        }
+
+private void Encompass_Detach_Click(object sender, RoutedEventArgs e)
+        {
+            if (_embeddedHwnd == IntPtr.Zero) return;
+
+            try { NativeMethods.SetParent(_embeddedHwnd, IntPtr.Zero); } catch { }
+            _embeddedHwnd = IntPtr.Zero;
+        }
+
+        private void ResizeEmbedded()
+        {
+            if (_embeddedHwnd == IntPtr.Zero || _hostPanel == null) return;
+
+            try
+            {
+                NativeMethods.MoveWindow(
+                    _embeddedHwnd,
+                    0, 0,
+                    _hostPanel.Width, _hostPanel.Height,
+                    true
+                );
+            }
+            catch { }
+        }
+
+        private void ForceKeyboardToEncompass()
+        {
+            if (_embeddedHwnd == IntPtr.Zero || _hostPanel == null) return;
+
+            try
+            {
+                // Give WinForms host focus first
+                EncompassHost.Focus();
+                _hostPanel.Focus();
+
+                uint targetThread = NativeMethods.GetWindowThreadProcessId(_embeddedHwnd, out _);
+                uint thisThread = NativeMethods.GetCurrentThreadId();
+
+                if (targetThread != 0)
+                    NativeMethods.AttachThreadInput(thisThread, targetThread, true);
+
+                NativeMethods.ShowWindow(_embeddedHwnd, NativeMethods.SW_RESTORE);
+                NativeMethods.SetForegroundWindow(_embeddedHwnd);
+                NativeMethods.SetActiveWindow(_embeddedHwnd);
+                NativeMethods.SetFocus(_embeddedHwnd);
+
+                if (targetThread != 0)
+                    NativeMethods.AttachThreadInput(thisThread, targetThread, false);
+            }
+            catch { }
+        }
+    }
+}
+
+
+
+
+

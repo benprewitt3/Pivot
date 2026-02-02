@@ -1,0 +1,48 @@
+﻿<Window
+    x:Class="Pivot.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+    xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+    Title="Pivot"
+    Height="900"
+    Width="1400">
+
+    <Grid>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RailCol" Width="220"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="ChatCol" Width="0"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT NAV -->
+        <StackPanel Grid.Column="0">
+            <ToggleButton x:Name="NavHomeBtn" Content="Home"/>
+            <ToggleButton x:Name="NavMyDayBtn" Content="My Day"/>
+            <ToggleButton x:Name="NavEncBtn" Content="Encompass"/>
+            <ToggleButton x:Name="NavTEBtn" Content="Total Expert"/>
+            <ToggleButton x:Name="NavSNBtn" Content="SimpleNexus"/>
+            <ToggleButton x:Name="NavOutBtn" Content="Outlook"/>
+            <ToggleButton x:Name="NavRCBtn" Content="RingCentral"/>
+        </StackPanel>
+
+        <!-- MAIN -->
+        <Grid Grid.Column="1">
+            <DockPanel x:Name="EncompassTopBar" Height="40" DockPanel.Dock="Top"/>
+            <TabControl x:Name="MainTabs"/>
+        </Grid>
+
+        <!-- CHAT -->
+        <Border Grid.Column="2" x:Name="ChatDrawer">
+            <Grid>
+                <Border x:Name="ChatPeek" Height="40" VerticalAlignment="Top"/>
+                <wv2:WebView2 x:Name="ChatView"/>
+            </Grid>
+        </Border>
+
+        <!-- ENCOMPASS HOST -->
+        <wfi:WindowsFormsHost x:Name="EncompassHost"/>
+
+    </Grid>
+</Window>

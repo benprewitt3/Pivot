@@ -1,0 +1,460 @@
+﻿using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using System.Windows.Interop;
+using WF = System.Windows.Forms;
+
+namespace Pivot
+{
+    public partial class MainWindow : Window
+    {
+        private readonly string _appDir;
+        private readonly string _cfgPath;
+        private ShellConfig _cfg = new();
+
+        private WF.Panel? _hostPanel;
+        private IntPtr _embeddedHwnd = IntPtr.Zero;
+
+        private bool _chatOpen = false;
+        private bool _chatInitialized = false;
+
+        private bool _railCollapsed = false;
+
+        public MainWindow()
+{
+    this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+    this.Left = 100;
+    this.Top = 100;
+    this.Width = 1500;
+    this.Height = 900;
+    this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+    this.Left = 100;
+    this.Top = 100;
+    this.Width = 1500;
+    this.Height = 900;
+    this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+    this.Left = 100;
+    this.Top = 100;
+    this.Width = 1500;
+    this.Height = 900;
+    this.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+    this.Left = 100;
+    this.Top = 100;
+    this.Width = 1500;
+    this.Height = 900;
+            InitializeComponent();
+
+            _appDir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                "Pivot"
+            );
+            Directory.CreateDirectory(_appDir);
+
+            _cfgPath = Path.Combine(_appDir, "config.json");
+            LoadOrCreateConfig();
+        }
+
+        private void Window_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Encompass host panel (WinForms)
+            _hostPanel = new WF.Panel
+{
+    Dock = WF.DockStyle.Fill,
+    BackColor = System.Drawing.Color.White
+};
+
+// Reduce flicker for hosted native window (best-effort)
+try
+{
+    typeof(WF.Control).GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?.SetValue(_hostPanel, true, null);
+}
+catch { }
+            EncompassHost.Child = _hostPanel;
+            _hostPanel.Resize += (_, __) => ResizeEmbedded(); ForceKeyboardToEncompass(); _hostPanel.MouseDown += (_, __) =>
+{
+    if (_embeddedHwnd != IntPtr.Zero)
+    {
+        try
+        {
+            NativeMethods.SetForegroundWindow(_embeddedHwnd);
+            NativeMethods.SetFocus(_embeddedHwnd);
+ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();}
+        catch { }
+    }
+};// Web tabs
+            TEView.Source = new Uri(_cfg.TotalExpertUrl);
+            SNView.Source = new Uri(_cfg.SimpleNexusUrl);
+            OutlookView.Source = new Uri(_cfg.OutlookUrl);
+RCView.Source = new Uri(_cfg.RingCentralUrl);MainTabs.SelectedIndex = 0;
+            SetChatOpen(false);
+
+            StatusText.Text = "Ready";
+        }
+
+        // ---------------- LEFT NAV ----------------
+        private void Nav_Home_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 0;
+        private void Nav_MyDay_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 1;
+        private void Nav_Encompass_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 2;
+        private void Nav_TE_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 3;
+        private void Nav_SN_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 4;
+        private void Nav_Outlook_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 5;
+
+        
+        private void Nav_RC_Click(object s, RoutedEventArgs e) => MainTabs.SelectedIndex = 6;private void RailToggle_Click(object sender, RoutedEventArgs e)
+        {
+            _railCollapsed = !_railCollapsed;
+
+            RailCol.Width = new GridLength(_railCollapsed ? _cfg.RailCollapsedWidth : _cfg.RailExpandedWidth);
+
+            // Hide/show labels when collapsed
+            var vis = _railCollapsed ? Visibility.Collapsed : Visibility.Visible;
+
+            RailTitleBlock.Visibility = vis;
+            RailAssistantLabel.Visibility = vis;
+            RailAssistantHint.Visibility = vis;
+            RailFooter.Visibility = vis;
+
+            LblHome.Visibility = vis;
+            LblMyDay.Visibility = vis;
+            LblEncompass.Visibility = vis;
+            LblTE.Visibility = vis;
+            LblSN.Visibility = vis;
+            LblOutlook.Visibility = vis;
+if (LblRC != null) LblRC.Visibility = vis;// When collapsed, keep search box but make it tighter
+            RailSearch.Text = _railCollapsed ? "" : "Search";
+
+// Toggle icon: chevron right when collapsed, chevron left when expanded
+if (RailToggleIcon != null)
+{
+    RailToggleIcon.Text = _railCollapsed ? "\uE76C" : "\uE76B"; // ChevronRight / ChevronLeft
+}}
+
+        // ---------------- CHAT ----------------
+        private void ChatToggle_Click(object sender, RoutedEventArgs e)
+        {
+            SetChatOpen(!_chatOpen);
+        }
+
+        private async void SetChatOpen(bool open)
+        {
+            _chatOpen = open;
+
+            if (open)
+            {
+                ChatCol.Width = new GridLength(_cfg.ChatWidth);
+                ChatDrawer.Visibility = Visibility.Visible;
+
+                if (!_chatInitialized)
+                {
+                    ChatView.Source = new Uri(_cfg.ChatUrl);
+                    _chatInitialized = true;
+
+                    // Wait for first navigation, then inject CSS to make it feel like a widget
+                    await Task.Delay(900);
+                    TryInjectChatWidgetCss();
+                }
+            }
+            else
+            {
+                ChatDrawer.Visibility = Visibility.Collapsed;
+                ChatCol.Width = new GridLength(0);
+            }
+        }
+
+        private async void TryInjectChatWidgetCss()
+        {
+            try
+            {
+                // A couple attempts because some pages load late
+                for (int i = 0; i < 3; i++)
+                {
+                    await Task.Delay(700);
+
+                    // This CSS tries to hide headers/nav and zoom to the chat area.
+                    // If your /alphanso page structure changes, we’ll tune selectors.
+                    string js = @"
+(function(){
+  const css = `
+    html, body { background: transparent !important; overflow: hidden !important; }
+    header, nav, footer, .site-header, .site-footer, .navbar, .menu, .wp-block-navigation { display:none !important; }
+    /* zoom/scale to feel like a widget */
+    body { transform: scale(0.90); transform-origin: top left; width: 111%; height: 111%; }
+  `;
+  const style = document.createElement('style');
+  style.innerHTML = css;
+  document.head.appendChild(style);
+})();";
+                    await ChatView.ExecuteScriptAsync(js);
+                }
+            }
+            catch { /* ignore */ }
+        }
+
+        // ---------------- CONFIG ----------------
+        private void LoadOrCreateConfig()
+        {
+            try
+            {
+                if (File.Exists(_cfgPath))
+                {
+                    var json = File.ReadAllText(_cfgPath);
+                    var cfg = JsonSerializer.Deserialize<ShellConfig>(json);
+                    if (cfg != null) _cfg = cfg;
+                }
+                else
+                {
+                    SaveConfig();
+                }
+            }
+            catch
+            {
+                _cfg = new ShellConfig();
+                SaveConfig();
+            }
+        }
+
+        private void SaveConfig()
+        {
+            var json = JsonSerializer.Serialize(
+                _cfg,
+                new JsonSerializerOptions { WriteIndented = true }
+            );
+            File.WriteAllText(_cfgPath, json);
+        }
+
+        // ---------------- ENCOMPASS ----------------
+        private async void Encompass_Embed_Click(object sender, RoutedEventArgs e)
+        {
+            if (_hostPanel == null) return;
+
+            // If already embedded, just resize
+            if (_embeddedHwnd != IntPtr.Zero)
+            {
+                ResizeEmbedded(); ForceKeyboardToEncompass(); return;
+            }
+
+            var proc = Process.GetProcessesByName("Encompass").FirstOrDefault();
+
+            if (proc == null)
+            {
+                StatusText.Text = "Launching Encompass...";
+                try { if (!string.IsNullOrWhiteSpace(_cfg.EncompassLauncherPath) && File.Exists(_cfg.EncompassLauncherPath))
+{
+    Process.Start(new ProcessStartInfo
+    {
+        FileName = _cfg.EncompassLauncherPath,
+        UseShellExecute = true,
+        WorkingDirectory = Path.GetDirectoryName(_cfg.EncompassLauncherPath) ?? ""
+    });
+}
+else
+{
+    StatusText.Text = "Encompass launcher path missing/invalid (check Settings later)";
+} } catch { }
+
+                // Wait up to 30 seconds for Encompass to appear
+                var sw = Stopwatch.StartNew();
+                while (sw.Elapsed < TimeSpan.FromSeconds(30))
+                {
+                    await Task.Delay(500);
+                    proc = Process.GetProcessesByName("Encompass").FirstOrDefault();
+                    if (proc != null) break;
+                }
+
+                if (proc == null)
+                {
+                    StatusText.Text = "Encompass failed to launch";
+                    return;
+                }
+            }
+
+            await WaitForMainWindow(proc);
+
+            _embeddedHwnd = proc.MainWindowHandle;
+
+// Make sure Pivot is the active window right before embedding (helps Windows allow focus steal)
+try
+{
+    this.Activate();
+    this.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+}
+catch { }NativeMethods.ShowWindow(_embeddedHwnd, NativeMethods.SW_RESTORE);
+
+// Reparent + fix style so Encompass behaves as a proper child window
+NativeMethods.SetParent(_embeddedHwnd, _hostPanel.Handle);
+ApplyEmbeddedStyles(_embeddedHwnd);
+
+// Size + force a repaint
+ResizeEmbedded(); ForceKeyboardToEncompass(); // Force show + z-order refresh after style/parent changes
+NativeMethods.SetWindowPos(
+    _embeddedHwnd,
+    IntPtr.Zero,
+    0, 0, 0, 0,
+    NativeMethods.SWP_NOMOVE |
+    NativeMethods.SWP_NOSIZE |
+    NativeMethods.SWP_NOZORDER |
+    NativeMethods.SWP_FRAMECHANGED |
+    NativeMethods.SWP_SHOWWINDOW
+);
+
+NativeMethods.SendMessage(_embeddedHwnd, NativeMethods.WM_SIZE, IntPtr.Zero, IntPtr.Zero);
+NativeMethods.InvalidateRect(_embeddedHwnd, IntPtr.Zero, true);
+NativeMethods.UpdateWindow(_embeddedHwnd);
+
+// Hard focus: Topmost flip makes Windows respect foreground changes
+try
+{
+    this.Topmost = true;
+    this.Topmost = false;
+    this.Activate();
+    NativeMethods.SetForegroundWindow(_embeddedHwnd);
+    NativeMethods.SetFocus(_embeddedHwnd);
+ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();ForceKeyboardToEmbedded();}
+catch { }StatusText.Text = "Encompass embedded";
+MainTabs.SelectedIndex = 2;
+        }
+
+        private void Encompass_Detach_Click(object sender, RoutedEventArgs e)
+        {
+            if (_embeddedHwnd == IntPtr.Zero) return;
+
+            NativeMethods.SetParent(_embeddedHwnd, IntPtr.Zero);
+            _embeddedHwnd = IntPtr.Zero;
+
+            StatusText.Text = "Encompass detached";
+        }
+
+        private void ResizeEmbedded()
+        {
+            if (_embeddedHwnd == IntPtr.Zero || _hostPanel == null) return;
+
+            NativeMethods.MoveWindow(
+                _embeddedHwnd,
+                0, 0,
+                _hostPanel.Width, _hostPanel.Height,
+                true
+            );
+        }        
+
+        
+
+        private void ForceKeyboardToEncompass()
+        {
+            if (_embeddedHwnd == IntPtr.Zero || _hostPanel == null) return;
+
+            try
+            {
+                // Focus the WPF element hosting WinForms
+                EncompassHost.Focus();
+
+                // Focus the WinForms panel
+                _hostPanel.Focus();
+
+                // Attach input to the Encompass window thread so keyboard goes through
+                uint targetThread = NativeMethods.GetWindowThreadProcessId(_embeddedHwnd, out _);
+                uint thisThread = NativeMethods.GetCurrentThreadId();
+
+                if (targetThread != 0)
+                {
+                    NativeMethods.AttachThreadInput(thisThread, targetThread, true);
+                }
+
+                NativeMethods.ShowWindow(_embeddedHwnd, NativeMethods.SW_RESTORE);
+                NativeMethods.SetForegroundWindow(_embeddedHwnd);
+                NativeMethods.SetActiveWindow(_embeddedHwnd);
+                NativeMethods.SetFocus(_embeddedHwnd);
+
+                if (targetThread != 0)
+                {
+                    NativeMethods.AttachThreadInput(thisThread, targetThread, false);
+                }
+            }
+            catch { }
+        }
+catch { }
+        }private void ApplyEmbeddedStyles(IntPtr hwnd)
+        {
+            try
+            {
+                // Convert popup window into a child window for stable rendering.
+                var stylePtr = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_STYLE);
+                long style = stylePtr.ToInt64();
+
+                // Remove popup + chrome
+                style &= ~NativeMethods.WS_POPUP;
+                style &= ~NativeMethods.WS_CAPTION;
+                style &= ~NativeMethods.WS_THICKFRAME;
+                style &= ~NativeMethods.WS_MINIMIZEBOX;
+                style &= ~NativeMethods.WS_MAXIMIZEBOX;
+                style &= ~NativeMethods.WS_SYSMENU;
+
+                // Add child style
+                style |= NativeMethods.WS_CHILD;
+
+                NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_STYLE, new IntPtr(style));
+
+// Clear NOACTIVATE if the app set it (can break typing/focus when hosted)
+var exPtr = NativeMethods.GetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE);
+long ex = exPtr.ToInt64();
+ex &= ~NativeMethods.WS_EX_NOACTIVATE;
+NativeMethods.SetWindowLongPtr(hwnd, NativeMethods.GWL_EXSTYLE, new IntPtr(ex));// Force non-client refresh
+                NativeMethods.SetWindowPos(
+                    hwnd,
+                    IntPtr.Zero,
+                    0, 0, 0, 0,
+                    NativeMethods.SWP_NOMOVE |
+                    NativeMethods.SWP_NOSIZE |
+                    NativeMethods.SWP_NOZORDER |
+                    NativeMethods.SWP_FRAMECHANGED |
+                    NativeMethods.SWP_SHOWWINDOW
+                );
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+
+        private static async Task WaitForMainWindow(Process proc)
+        {
+            // Wait until we have a real, visible, sized main window.
+            // This prevents embedding the transient launcher/login at the wrong time.
+            var sw = Stopwatch.StartNew();
+            while (sw.Elapsed < TimeSpan.FromSeconds(45))
+            {
+                proc.Refresh();
+                var h = proc.MainWindowHandle;
+                if (h != IntPtr.Zero)
+                {
+                    try
+                    {
+                        if (NativeMethods.IsWindowVisible(h))
+                        {
+                            if (NativeMethods.GetWindowRect(h, out var r))
+                            {
+                                int w = r.Right - r.Left;
+                                int hh = r.Bottom - r.Top;
+                                if (w > 200 && hh > 200)
+                                    return;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+                await Task.Delay(250);
+            }
+        }
+        }
+    }
+
+
+
+

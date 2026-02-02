@@ -1,0 +1,773 @@
+﻿<Window x:Class="Pivot.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="Pivot"
+        Width="1400" Height="900"
+        WindowStartupLocation="CenterScreen"
+        Background="#F2F2F2"
+        Icon="Pivot No BG.png"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+<!-- Web-like system -->
+        <Color x:Key="Bg">#FFF3F6FB</Color>
+        <Color x:Key="Surface">#FFFFFFFF</Color>
+        <Color x:Key="Surface2">#FFF7FAFF</Color>
+        <Color x:Key="Border">#FFE6EDF7</Color>
+        <Color x:Key="Ink">#FF0F172A</Color>
+        <Color x:Key="Muted">#FF64748B</Color>
+
+        <Color x:Key="Brand">#FF2563EB</Color>
+        <Color x:Key="Rail">#FF0B1220</Color>
+        <Color x:Key="Rail2">#FF0F1A2E</Color>
+        <Color x:Key="RailText">#FFE5E7EB</Color>
+        <Color x:Key="RailMuted">#FFB6C2D3</Color>
+
+        <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Bg}"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Surface}"/>
+        <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2}"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource Border}"/>
+        <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Ink}"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource Muted}"/>
+
+        <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource Brand}"/>
+        <SolidColorBrush x:Key="RailBrush" Color="{StaticResource Rail}"/>
+        <SolidColorBrush x:Key="Rail2Brush" Color="{StaticResource Rail2}"/>
+        <SolidColorBrush x:Key="RailTextBrush" Color="{StaticResource RailText}"/>
+        <SolidColorBrush x:Key="RailMutedBrush" Color="{StaticResource RailMuted}"/>
+
+        <DropShadowEffect x:Key="ShadowSoft" BlurRadius="28" ShadowDepth="6" Opacity="0.10"/>
+
+        <!-- Cards -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Effect" Value="{StaticResource ShadowSoft}"/>
+        </Style>
+
+        <!-- Icon glyphs -->
+        <Style x:Key="RailIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="RailNavText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Nav buttons: centered, taller, hover illuminates -->
+        <Style x:Key="RailNavButton" TargetType="Button">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderBrush" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="16" Background="{TemplateBinding Background}">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#1AFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#26FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RailNavButtonActive" TargetType="Button" BasedOn="{StaticResource RailNavButton}">
+            <Setter Property="Background" Value="#1F2563EB"/>
+        </Style>
+
+        <!-- Icon-only button (fixes collapse hover not centered) -->
+        <Style x:Key="RailIconButton" TargetType="Button">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderBrush" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="14" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#1AFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#26FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BrandBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="14"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.92"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        </Style>
+
+        <!-- TabControl: hide top tab strip -->
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <ContentPresenter ContentSource="SelectedContent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        </Style>
+
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+    
+
+        <!-- Web-like scrollbars -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style TargetType="{x:Type Thumb}">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border CornerRadius="8" Background="#CBD5E1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tile list -->
+        <Style x:Key="TileListBox" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+
+        <Style x:Key="TileListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row"
+                                CornerRadius="12"
+                                Background="#00000000"
+                                BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="0">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#0F2563EB"/>
+                                <Setter TargetName="Row" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#162563EB"/>
+                                <Setter TargetName="Row" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Rail brushes -->
+        <SolidColorBrush x:Key="RailBg" Color="#0D6EFD"/>
+        <SolidColorBrush x:Key="RailHover" Color="#135EEA"/>
+        <SolidColorBrush x:Key="RailSelected" Color="#0B5ED7"/>
+        <SolidColorBrush x:Key="RailText" Color="White"/>
+        <SolidColorBrush x:Key="RailTextDim" Color="#EAF2FF"/>
+
+        <!-- Collapse toggle behavior (XAML-only) -->
+        <Style x:Key="RailCollapseToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource RailText}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border CornerRadius="10" Background="#1AFFFFFF">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="0.9"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Nav uses RadioButtons so ONLY ONE stays selected (no .cs changes) -->
+        <Style x:Key="NavRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource RailTextDim}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd"
+                                CornerRadius="12"
+                                Background="{TemplateBinding Background}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- ICON -->
+                                <TextBlock x:Name="Icon"
+                                           Grid.Column="0"
+                                           Text="{TemplateBinding Tag}"
+                                           Foreground="{StaticResource RailText}"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="18"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+
+                                <!-- LABEL -->
+                                <TextBlock x:Name="Lbl"
+                                           Grid.Column="1"
+                                           Text="{TemplateBinding Content}"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource RailHover}"/>
+                                <Setter Property="Foreground" Value="{StaticResource RailText}"/>
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource RailSelected}"/>
+                                <Setter Property="Foreground" Value="{StaticResource RailText}"/>
+                            </Trigger>
+
+                            <!-- Collapsed rail hides labels -->
+                            <DataTrigger Binding="{Binding ElementName=RailCollapseToggle, Path=IsChecked}" Value="True">
+                                <Setter TargetName="Lbl" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Bd" Property="CornerRadius" Value="14"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Remove top TabControl headers -->
+        <Style x:Key="NoTabHeaders" TargetType="{x:Type TabControl}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TabControl}">
+                        <Grid ClipToBounds="True">
+                            <ContentPresenter x:Name="PART_SelectedContentHost"
+                                              ContentSource="SelectedContent"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Web-like cards -->
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#1F000000"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value><TranslateTransform Y="0"/></Setter.Value>
+            </Setter>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.12"/>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform">
+                        <Setter.Value><TranslateTransform Y="-2"/></Setter.Value>
+                    </Setter>
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.18"/>
+                        </Setter.Value>
+                    </Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <!-- Loan Tracking tiles -->
+        <Style x:Key="StageCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="6"/>
+        </Style>
+
+        <!-- Modern ListBox chrome -->
+        <Style x:Key="ModernListBox" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        </Style>
+
+        <Style x:Key="ModernListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Background" Value="#0A000000"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBd" CornerRadius="10" Background="{TemplateBinding Background}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#14000000"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBd" Property="Background" Value="#1E000000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <!-- Main layout + collapse trigger -->
+    <Grid Background="#F2F2F2">
+        <Grid.Triggers>
+            <Trigger SourceName="RailCollapseToggle" Property="IsChecked" Value="True">
+                <Setter TargetName="RailCol" Property="Width" Value="72"/>
+            </Trigger>
+            <Trigger SourceName="RailCollapseToggle" Property="IsChecked" Value="False">
+                <Setter TargetName="RailCol" Property="Width" Value="260"/>
+            </Trigger>
+        </Grid.Triggers>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RailCol" Width="260"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="ChatCol" Width="72"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT RAIL -->
+        <Border Grid.Column="0" Background="{StaticResource RailBg}">
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>  <!-- header -->
+                    <RowDefinition Height="Auto"/>  <!-- search -->
+                    <RowDefinition Height="*"/>     <!-- nav -->
+                    <RowDefinition Height="Auto"/>  <!-- footer -->
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="Pivot No BG.png" Height="28" Stretch="Uniform" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="RailBrand"
+                                   Text="Pivot"
+                                   FontSize="18"
+                                   FontWeight="Black"
+                                   Foreground="{StaticResource RailText}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <!-- Collapse Button (restored) -->
+                    <ToggleButton x:Name="RailCollapseToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource RailCollapseToggleStyle}"
+                                  ToolTip="Collapse"
+                                  Width="40" Height="40"
+                                  IsChecked="False"
+                                  Content=""/>
+                </Grid>
+
+                <!-- Search (restored placeholder) -->
+                <Border Grid.Row="1" CornerRadius="12" Background="#1AFFFFFF" Margin="0,0,0,10" Padding="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text=""
+                                   FontFamily="Segoe MDL2 Assets"
+                                   Foreground="{StaticResource RailText}"
+                                   FontSize="16"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Center"/>
+                        <TextBox Grid.Column="1"
+                                 Text="Search (placeholder)"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="{StaticResource RailText}"
+                                 FontSize="13"/>
+                    </Grid>
+                </Border>
+
+                <!-- Nav (exclusive selection via RadioButton GroupName) -->
+                <StackPanel Grid.Row="2">
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="Home" IsChecked="True" Click="Nav_Home_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="My Day" Click="Nav_MyDay_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="Encompass" Click="Nav_Encompass_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="Total Expert" Click="Nav_TE_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="SimpleNexus" Click="Nav_SN_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="Outlook" Click="Nav_Outlook_Click" Tag=""/>
+                    <RadioButton GroupName="NavGroup" Style="{StaticResource NavRadioStyle}" Content="RingCentral" Click="Nav_RC_Click" Tag=""/>
+                </StackPanel>
+
+                <!-- Footer pinned to bottom -->
+                <StackPanel Grid.Row="3" Margin="0,14,0,0">
+                    <TextBlock x:Name="RailFooter1"
+                               Text="Your workspace in one place"
+                               Foreground="{StaticResource RailTextDim}"
+                               FontSize="12"
+                               Opacity="0.95"/>
+                    <TextBlock x:Name="RailFooter2"
+                               Text="© Pivot"
+                               Foreground="{StaticResource RailTextDim}"
+                               FontSize="11"
+                               Margin="0,6,0,0"
+                               Opacity="0.9"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN CONTENT -->
+        <Grid Grid.Column="1" Background="#F2F2F2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- REQUIRED name for code-behind -->
+            <Border x:Name="EncompassTopBar"
+                    Grid.Row="0"
+                    Background="Transparent"
+                    BorderBrush="#1F000000"
+                    BorderThickness="0,0,0,1"
+                    Visibility="Collapsed"/>
+
+            <TabControl x:Name="MainTabs"
+                        Grid.Row="1"
+                        Style="{StaticResource NoTabHeaders}"
+                        SelectionChanged="MainTabs_SelectionChanged">
+
+                <!-- HOME -->
+                <TabItem>
+                    <Grid Margin="14,18,14,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Loan Tracking: web tiles -->
+                        <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="Loan Tracking" Style="{StaticResource CardTitle}"/>
+                                <UniformGrid Columns="6">
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="New Lead" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="18" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Application" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="12" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Processing" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="9" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Underwriting" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="7" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Approved" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="5" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource StageCard}">
+                                        <StackPanel>
+                                            <TextBlock Text="Docs Out" FontSize="12" Foreground="#6B7280"/>
+                                            <TextBlock Text="3" FontSize="22" FontWeight="Bold" Foreground="#111827"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Widgets grid (no "Today") -->
+                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,8,0,0">
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Unanswered Emails" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>Borrower: Needs doc clarification</ListBoxItem>
+                                        <ListBoxItem>Realtor: Timeline update request</ListBoxItem>
+                                        <ListBoxItem>Underwriter: Condition questions</ListBoxItem>
+                                        <ListBoxItem>Title: Closing disclosure detail</ListBoxItem>
+                                        <ListBoxItem>Borrower: Rate lock question</ListBoxItem>
+                                        <ListBoxItem>Processor: Missing paystub</ListBoxItem>
+                                        <ListBoxItem>Agent: Pre-approval letter</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Refinance Opportunities" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>Smith — 6.875% → target 6.25%</ListBoxItem>
+                                        <ListBoxItem>Johnson — cash-out inquiry</ListBoxItem>
+                                        <ListBoxItem>Patel — FHA streamline candidate</ListBoxItem>
+                                        <ListBoxItem>Green — HELOC vs refi review</ListBoxItem>
+                                        <ListBoxItem>Allen — appraisal waiver eligible</ListBoxItem>
+                                        <ListBoxItem>Diaz — rate watch set</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Loans to Disclose" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>10234 — Initial LE pending</ListBoxItem>
+                                        <ListBoxItem>10241 — Fee worksheet confirm</ListBoxItem>
+                                        <ListBoxItem>10258 — Borrower email verify</ListBoxItem>
+                                        <ListBoxItem>10263 — TRID timing check</ListBoxItem>
+                                        <ListBoxItem>10279 — Disclosures ready</ListBoxItem>
+                                        <ListBoxItem>10281 — Awaiting intent</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Loans with Conditions" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>10198 — Updated VOE needed</ListBoxItem>
+                                        <ListBoxItem>10207 — Bank stmt pages missing</ListBoxItem>
+                                        <ListBoxItem>10222 — LOE required</ListBoxItem>
+                                        <ListBoxItem>10239 — Appraisal review</ListBoxItem>
+                                        <ListBoxItem>10245 — Title commitment</ListBoxItem>
+                                        <ListBoxItem>10277 — HOA docs</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Borrower Follow-Ups" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>Carter — needs paystub</ListBoxItem>
+                                        <ListBoxItem>Lee — schedule call</ListBoxItem>
+                                        <ListBoxItem>Nguyen — appraisal access</ListBoxItem>
+                                        <ListBoxItem>Brown — insurance quote</ListBoxItem>
+                                        <ListBoxItem>Wilson — disclosures signed</ListBoxItem>
+                                        <ListBoxItem>Adams — bank letter</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="Agent Follow-Ups" Style="{StaticResource CardTitle}"/>
+                                    <ListBox Style="{StaticResource ModernListBox}" ItemContainerStyle="{StaticResource ModernListItem}">
+                                        <ListBoxItem>Keller — prequal request</ListBoxItem>
+                                        <ListBoxItem>Stone — status update</ListBoxItem>
+                                        <ListBoxItem>Rivera — offer deadline</ListBoxItem>
+                                        <ListBoxItem>Cooper — closing timeline</ListBoxItem>
+                                        <ListBoxItem>Hill — appraisal info</ListBoxItem>
+                                        <ListBoxItem>Brooks — listing docs</ListBoxItem>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </Grid>
+                </TabItem>
+
+                <TabItem>
+                    <Grid><TextBlock Text="My Day (placeholder)" Foreground="#6B7280" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                </TabItem>
+
+                <TabItem>
+                    <Grid Margin="14">
+                        <Border CornerRadius="16" BorderThickness="1" BorderBrush="#1F000000" Background="White" Padding="10">
+                            <wfi:WindowsFormsHost x:Name="EncompassHost"/>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem><wv2:WebView2 x:Name="TEView" Source="https://app.totalexpert.net/"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="SNView" Source="https://simplenexus.com/login"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="OutlookView" Source="https://outlook.office.com/mail/"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="RCView" Source="https://app.ringcentral.com/"/></TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- RIGHT: keep BOTH required for existing .cs -->
+        <Grid Grid.Column="2" Background="#F2F2F2">
+            <Grid x:Name="ChatPeek" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16">
+                <Button x:Name="ChatPeekButton"
+                        Width="56" Height="56"
+                        Click="ChatToggle_Click"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Cursor="Hand">
+                    <Image Source="alphanso_icon.png" Stretch="Uniform"/>
+                </Button>
+            </Grid>
+
+            <Border x:Name="ChatDrawer"
+                    Background="Transparent"
+                    BorderBrush="#1F000000"
+                    BorderThickness="1,0,0,0"
+                    Visibility="Collapsed">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="48"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="10,8">
+                        <TextBlock Text="Alphanso" Foreground="#111827" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right"
+                                Content="✕"
+                                Width="34" Height="34"
+                                Background="White"
+                                BorderBrush="#1F000000"
+                                BorderThickness="1"
+                                Foreground="#111827"
+                                Cursor="Hand"
+                                Click="ChatToggle_Click"/>
+                    </DockPanel>
+                    <wv2:WebView2 x:Name="ChatView" Grid.Row="1" Source="https://alphamortgage.com/alphanso" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,848 @@
+﻿<Window x:Class="Pivot.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        mc:Ignorable="d"
+        Title="Pivot"
+        Width="1400" Height="900"
+        WindowStartupLocation="CenterScreen"
+        Background="#F2F2F2"
+        Icon="pivot.ico"
+        Loaded="Window_Loaded">
+
+    <Window.Resources>
+
+        <!-- Added by patch: alias for list row style -->
+        <SolidColorBrush x:Key="TextBrush" Color="#111827"/>
+<!-- Web-like system -->
+        <Color x:Key="Bg">#FFF3F6FB</Color>
+        <Color x:Key="Surface">#FFFFFFFF</Color>
+        <Color x:Key="Surface2">#FFF7FAFF</Color>
+        <Color x:Key="Border">#FFE6EDF7</Color>
+        <Color x:Key="Ink">#FF0F172A</Color>
+        <Color x:Key="Muted">#FF64748B</Color>
+
+        <Color x:Key="Brand">#FF2563EB</Color>
+        <Color x:Key="Rail">#FF0B1220</Color>
+        <Color x:Key="Rail2">#FF0F1A2E</Color>
+        <Color x:Key="RailText">#FFE5E7EB</Color>
+        <Color x:Key="RailMuted">#FFB6C2D3</Color>
+
+        <SolidColorBrush x:Key="BgBrush" Color="{StaticResource Bg}"/>
+        <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource Surface}"/>
+        <SolidColorBrush x:Key="Surface2Brush" Color="{StaticResource Surface2}"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource Border}"/>
+        <SolidColorBrush x:Key="InkBrush" Color="{StaticResource Ink}"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource Muted}"/>
+
+        <SolidColorBrush x:Key="BrandBrush" Color="{StaticResource Brand}"/>
+        <SolidColorBrush x:Key="RailBrush" Color="{StaticResource Rail}"/>
+        <SolidColorBrush x:Key="Rail2Brush" Color="{StaticResource Rail2}"/>
+        <SolidColorBrush x:Key="RailTextBrush" Color="{StaticResource RailText}"/>
+        <SolidColorBrush x:Key="RailMutedBrush" Color="{StaticResource RailMuted}"/>
+
+        <DropShadowEffect x:Key="ShadowSoft" BlurRadius="28" ShadowDepth="6" Opacity="0.10"/>
+
+        <!-- Cards -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Effect" Value="{StaticResource ShadowSoft}"/>
+        </Style>
+
+        <!-- Icon glyphs -->
+        <Style x:Key="RailIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="RailNavText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource RailMutedBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Nav buttons: centered, taller, hover illuminates -->
+        <Style x:Key="RailNavButton" TargetType="Button">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderBrush" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="16" Background="{TemplateBinding Background}">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#1AFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#26FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RailNavButtonActive" TargetType="Button" BasedOn="{StaticResource RailNavButton}">
+            <Setter Property="Background" Value="#1F2563EB"/>
+        </Style>
+
+        <!-- Icon-only button (fixes collapse hover not centered) -->
+        <Style x:Key="RailIconButton" TargetType="Button">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderBrush" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="14" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#1AFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#26FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BrandBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BrandBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="14"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.92"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        </Style>
+
+        <!-- TabControl: hide top tab strip -->
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <ContentPresenter ContentSource="SelectedContent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+        </Style>
+
+        <Style x:Key="TileTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+    
+
+        <!-- Web-like scrollbars -->
+        <Style TargetType="{x:Type ScrollBar}">
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="Margin" Value="6,0,0,0"/>
+        </Style>
+        <Style TargetType="{x:Type Thumb}">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="MinHeight" Value="24"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border CornerRadius="8" Background="#CBD5E1"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Tile list -->
+        <Style x:Key="TileListBox" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="#00000000"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+
+        <Style x:Key="TileListItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Row"
+                                CornerRadius="12"
+                                Background="#00000000"
+                                BorderBrush="{StaticResource BorderBrush}"
+                                BorderThickness="0">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#0F2563EB"/>
+                                <Setter TargetName="Row" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="#162563EB"/>
+                                <Setter TargetName="Row" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Pivot rail resources (unique keys; never collide with backups) -->
+        <SolidColorBrush x:Key="PivotRailBg" Color="#0D6EFD"/>
+        <SolidColorBrush x:Key="PivotRailHover" Color="#135EEA"/>
+        <SolidColorBrush x:Key="PivotRailSelected" Color="#0B5ED7"/>
+        <SolidColorBrush x:Key="PivotRailText" Color="White"/>
+        <SolidColorBrush x:Key="PivotRailTextDim" Color="#EAF2FF"/>
+
+        <Style x:Key="RailCollapseToggleStyle" TargetType="ToggleButton">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Foreground" Value="{StaticResource PivotRailText}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="6"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="HorizontalAlignment" Value="Right"/>
+    <Setter Property="VerticalAlignment" Value="Center"/>
+    <Setter Property="Template">
+        <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+                <Border x:Name="Bd"
+                        Width="40" Height="40"
+                        CornerRadius="20"
+                        Background="Transparent">
+                    <TextBlock Text="&#x22EE;"
+                               FontFamily="Segoe UI Symbol"
+                               FontSize="18"
+                               Foreground="{TemplateBinding Foreground}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="#22FFFFFF"/>
+                    </Trigger>
+                    <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Bd" Property="Background" Value="#2AFFFFFF"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value>
+    </Setter>
+</Style>
+
+        <!-- NAV STYLE (ToggleButtons) - keeps your code-behind happy -->
+        <Style x:Key="NavToggleBlue" TargetType="ToggleButton">
+            <Setter Property="Foreground" Value="{StaticResource PivotRailTextDim}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Height" Value="54"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" CornerRadius="12" Background="{TemplateBinding Background}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="52"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Icon via Segoe MDL2 -->
+                                <TextBlock x:Name="Icon"
+                                           Grid.Column="0"
+                                           Text="{TemplateBinding Tag}"
+                                           Foreground="{StaticResource PivotRailText}"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="18"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"/>
+
+                                <TextBlock x:Name="Lbl"
+                                           Grid.Column="1"
+                                           Text="{TemplateBinding Content}"
+                                           Foreground="{TemplateBinding Foreground}"
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PivotRailHover}"/>
+                                <Setter Property="Foreground" Value="{StaticResource PivotRailText}"/>
+                            </Trigger>
+
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource PivotRailSelected}"/>
+                                <Setter Property="Foreground" Value="{StaticResource PivotRailText}"/>
+                            </Trigger>
+
+                            <DataTrigger Binding="{Binding ElementName=RailCollapseToggle, Path=IsChecked}" Value="True">
+                                <Setter TargetName="Lbl" Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="NoTabHeaders" TargetType="{x:Type TabControl}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TabControl}">
+                        <Grid ClipToBounds="True">
+                            <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#1F000000"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="0"/></Setter.Value></Setter>
+            <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.12"/></Setter.Value></Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="RenderTransform"><Setter.Value><TranslateTransform Y="-2"/></Setter.Value></Setter>
+                    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="24" ShadowDepth="6" Opacity="0.18"/></Setter.Value></Setter>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+
+        <Style x:Key="StageCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="6"/>
+        </Style>
+
+        <Style x:Key="ModernListBox" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+        </Style>
+
+        <Style x:Key="ModernListItem" TargetType="ListBoxItem">
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Margin" Value="0"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Template">
+        <Setter.Value>
+            <ControlTemplate TargetType="ListBoxItem">
+                <Border x:Name="RowBd" Background="Transparent" Padding="10,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="1"/>
+                        </Grid.RowDefinitions>
+
+                        <ContentPresenter Grid.Row="0"/>
+
+                        <Border Grid.Row="1"
+                                Height="1"
+                                Background="#12000000"
+                                HorizontalAlignment="Stretch"/>
+                    </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="RowBd" Property="Background" Value="#0A000000"/>
+                    </Trigger>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="RowBd" Property="Background" Value="#12000000"/>
+                    </Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate>
+        </Setter.Value>
+    </Setter>
+</Style>
+    </Window.Resources>
+
+    <Grid Background="#F2F2F2">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RailCol">
+                <ColumnDefinition.Style>
+                    <Style TargetType="ColumnDefinition">
+                        <Setter Property="Width" Value="260"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ElementName=RailCollapseToggle, Path=IsChecked}" Value="True">
+                                <Setter Property="Width" Value="72"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ColumnDefinition.Style>
+            </ColumnDefinition>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition x:Name="ChatCol" Width="72"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- LEFT RAIL -->
+        <Border Grid.Column="0" Background="{StaticResource PivotRailBg}">
+            <Grid Margin="14">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Header -->
+                <Grid Grid.Row="0" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="Pivot No BG.png" Height="28" Stretch="Uniform" Margin="0,0,10,0"/>
+                        <TextBlock Text="Pivot" Foreground="{StaticResource PivotRailText}" VerticalAlignment="Center"/ FontFamily="Segoe UI Variable Display" FontSize="19" FontWeight="SemiBold">
+                    </StackPanel>
+
+                    <!-- Collapse (restored) -->
+                    <ToggleButton x:Name="RailCollapseToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource RailCollapseToggleStyle}"
+                                  ToolTip="Collapse"
+                                  Width="40" Height="40"
+                                  IsChecked="False"/>
+                </Grid>
+
+                <!-- Search (restored) -->
+                <Border Grid.Row="1" CornerRadius="12" Background="#1AFFFFFF" Margin="0,0,0,10" Padding="10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource PivotRailText}" FontSize="16"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        <TextBox Grid.Column="1"
+                                 Text="Search"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Foreground="{StaticResource PivotRailText}"
+                                 FontSize="13"/>
+                    </Grid>
+                </Border>
+
+                <!-- NAV (NAMES RESTORED) -->
+                <StackPanel Grid.Row="2">
+                    <ToggleButton x:Name="NavHomeBtn" Style="{StaticResource NavToggleBlue}" Click="Nav_Home_Click" IsChecked="True" Tag=""/>
+                    <ToggleButton x:Name="NavMyDayBtn" Style="{StaticResource NavToggleBlue}" Click="Nav_MyDay_Click" Content="My Day" Tag=""/>
+                    <ToggleButton x:Name="NavEncBtn"  Style="{StaticResource NavToggleBlue}" Click="Nav_Encompass_Click" Content="Encompass" Tag=""/>
+                    <ToggleButton x:Name="NavTEBtn"   Style="{StaticResource NavToggleBlue}" Click="Nav_TE_Click" Content="Total Expert" Tag=""/>
+                    <ToggleButton x:Name="NavSNBtn"   Style="{StaticResource NavToggleBlue}" Click="Nav_SN_Click" Content="SimpleNexus" Tag=""/>
+                    <ToggleButton x:Name="NavOutBtn"  Style="{StaticResource NavToggleBlue}" Click="Nav_Outlook_Click" Content="Outlook" Tag=""/>
+                    <ToggleButton x:Name="NavRCBtn"   Style="{StaticResource NavToggleBlue}" Click="Nav_RC_Click" Content="RingCentral" Tag=""/>
+                </StackPanel>
+
+                <!-- Footer pinned bottom -->
+                <StackPanel Grid.Row="3" Margin="0,14,0,0" HorizontalAlignment="Center">
+                    <TextBlock Text="Your workspace in one place" Foreground="{StaticResource PivotRailTextDim}" FontSize="12" Opacity="0.95"/ TextAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock Text="© Pivot" Foreground="{StaticResource PivotRailTextDim}" FontSize="11" Margin="0,6,0,0" Opacity="0.9"/ TextAlignment="Center" HorizontalAlignment="Center">
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN -->
+        <Grid Grid.Column="1" Background="#F2F2F2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="56"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border x:Name="EncompassTopBar"
+                    Grid.Row="0"
+                    Background="White"
+                    BorderBrush="#1F000000"
+                    BorderThickness="0,0,0,1"
+                    Visibility="Collapsed"/>
+
+            <TabControl x:Name="MainTabs"
+                        Grid.Row="1"
+                        Style="{StaticResource NoTabHeaders}"
+                        SelectionChanged="MainTabs_SelectionChanged">
+
+                <!-- HOME (no "Today") -->
+                <TabItem>
+                    <Grid Margin="14,8,14,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="Loan Tracking" Style="{StaticResource CardTitle}"/>
+                                <UniformGrid Columns="6">
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="New Lead" FontSize="12" Foreground="#6B7280"/><TextBlock Text="18" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="Application" FontSize="12" Foreground="#6B7280"/><TextBlock Text="12" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="Processing" FontSize="12" Foreground="#6B7280"/><TextBlock Text="9" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="Underwriting" FontSize="12" Foreground="#6B7280"/><TextBlock Text="7" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="Approved" FontSize="12" Foreground="#6B7280"/><TextBlock Text="5" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                    <Border Style="{StaticResource StageCard}"><StackPanel><TextBlock Text="Docs Out" FontSize="12" Foreground="#6B7280"/><TextBlock Text="3" FontSize="22" FontWeight="Bold" Foreground="#111827"/></StackPanel></Border>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <UniformGrid Grid.Row="1" Columns="3" Margin="0,8,0,0">
+
+    <!-- Unanswered Emails -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Unanswered Emails" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Top 4 Loan Purposes"/><TextBlock Grid.Column="1" Text="$12,941,950" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Top 4 Program"/><TextBlock Grid.Column="1" Text="$30,548,560" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Refinance"/><TextBlock Grid.Column="1" Text="$7,611,700" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Second Mortgage"/><TextBlock Grid.Column="1" Text="$5,021,180" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Home Equity"/><TextBlock Grid.Column="1" Text="$4,068,750" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Purchase"/><TextBlock Grid.Column="1" Text="$2,940,500" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Conventional"/><TextBlock Grid.Column="1" Text="$2,110,000" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="FHA"/><TextBlock Grid.Column="1" Text="$1,940,000" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="VA"/><TextBlock Grid.Column="1" Text="$1,220,000" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="USDA"/><TextBlock Grid.Column="1" Text="$610,000" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Condition - Income docs"/><TextBlock Grid.Column="1" Text="7" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Condition - Appraisal"/><TextBlock Grid.Column="1" Text="5" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Condition - Title"/><TextBlock Grid.Column="1" Text="4" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Emails needing reply"/><TextBlock Grid.Column="1" Text="12" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Borrower upload pending"/><TextBlock Grid.Column="1" Text="9" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent status update"/><TextBlock Grid.Column="1" Text="6" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Rate lock expiring"/><TextBlock Grid.Column="1" Text="3" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Disclosures to send"/><TextBlock Grid.Column="1" Text="8" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="VOE follow-up"/><TextBlock Grid.Column="1" Text="2" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Misc follow-up"/><TextBlock Grid.Column="1" Text="10" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+    <!-- Refinance Opportunities -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Refinance Opportunities" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Smith - rate review"/><TextBlock Grid.Column="1" Text="6.25%" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Johnson - cash-out"/><TextBlock Grid.Column="1" Text="$45k" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Carter - term change"/><TextBlock Grid.Column="1" Text="15yr" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Nguyen - pricing alert"/><TextBlock Grid.Column="1" Text="Hot" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Patel - MI removal"/><TextBlock Grid.Column="1" Text="Soon" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Williams - FHA to Conv"/><TextBlock Grid.Column="1" Text="Check" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Garcia - payoff quote"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Brown - lock expiring"/><TextBlock Grid.Column="1" Text="3d" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Davis - credit refresh"/><TextBlock Grid.Column="1" Text="Ok" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Miller - HELOC add-on"/><TextBlock Grid.Column="1" Text="$30k" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Wilson - appraisal waiver"/><TextBlock Grid.Column="1" Text="Yes" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Moore - DTI drop"/><TextBlock Grid.Column="1" Text="Good" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Taylor - escrow waiver"/><TextBlock Grid.Column="1" Text="Maybe" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Anderson - rate watch"/><TextBlock Grid.Column="1" Text="On" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Thomas - condo review"/><TextBlock Grid.Column="1" Text="Req" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Jackson - pricing improve"/><TextBlock Grid.Column="1" Text="0.50%" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="White - VA IRRRL"/><TextBlock Grid.Column="1" Text="Target" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Harris - cash to close"/><TextBlock Grid.Column="1" Text="$8k" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Martin - appraisal back"/><TextBlock Grid.Column="1" Text="2d" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Young - streamline"/><TextBlock Grid.Column="1" Text="FHA" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+    <!-- Loans to Disclose -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Loans to Disclose" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10234 - Initial LE"/><TextBlock Grid.Column="1" Text="Due" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10241 - Fee confirm"/><TextBlock Grid.Column="1" Text="Today" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10252 - CD prep"/><TextBlock Grid.Column="1" Text="1d" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10263 - Provider fees"/><TextBlock Grid.Column="1" Text="Check" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10270 - Title quote"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10275 - Insurance"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10281 - Escrow setup"/><TextBlock Grid.Column="1" Text="Start" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10288 - Lock update"/><TextBlock Grid.Column="1" Text="Now" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10291 - Broker comp"/><TextBlock Grid.Column="1" Text="Verify" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10302 - Tolerance"/><TextBlock Grid.Column="1" Text="Calc" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10305 - Closing costs"/><TextBlock Grid.Column="1" Text="Review" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10311 - APR check"/><TextBlock Grid.Column="1" Text="Run" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10318 - Disclose email"/><TextBlock Grid.Column="1" Text="Send" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10322 - Fee worksheet"/><TextBlock Grid.Column="1" Text="Done" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10327 - Borrower sign"/><TextBlock Grid.Column="1" Text="Wait" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10330 - Resend LE"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10335 - CD draft"/><TextBlock Grid.Column="1" Text="Prep" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10339 - Final fees"/><TextBlock Grid.Column="1" Text="Check" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10341 - Consents"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10344 - Disclosures"/><TextBlock Grid.Column="1" Text="Due" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+    <!-- Loans with Conditions -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Loans with Conditions" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10198 - Updated VOE"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10204 - Bank stmt"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10209 - LOX required"/><TextBlock Grid.Column="1" Text="Pending" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10212 - Condo docs"/><TextBlock Grid.Column="1" Text="Review" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10216 - Paystubs"/><TextBlock Grid.Column="1" Text="2" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10220 - W2s"/><TextBlock Grid.Column="1" Text="1" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10224 - HOA"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10228 - Hazard ins"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10231 - Appraisal"/><TextBlock Grid.Column="1" Text="Sched" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10233 - Title"/><TextBlock Grid.Column="1" Text="Order" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10237 - VOE follow-up"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10239 - Updated ID"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10243 - Gift letter"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10246 - Proof funds"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10249 - Updated contract"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10253 - Insurance binder"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10256 - VOI"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10259 - SSN verify"/><TextBlock Grid.Column="1" Text="Run" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10261 - Updated AUS"/><TextBlock Grid.Column="1" Text="Run" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="10266 - Condition review"/><TextBlock Grid.Column="1" Text="Queue" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+    <!-- Borrower Follow-Ups -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Borrower Follow-Ups" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Carter - paystub"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Smith - insurance"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Johnson - appraisal"/><TextBlock Grid.Column="1" Text="Text" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Nguyen - bank stmt"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Patel - gift letter"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Williams - ID upload"/><TextBlock Grid.Column="1" Text="Text" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Garcia - eConsent"/><TextBlock Grid.Column="1" Text="Send" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Brown - HOA docs"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Davis - title"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Miller - appraisal fee"/><TextBlock Grid.Column="1" Text="Collect" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Wilson - LOX"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Moore - payoffs"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Taylor - docs"/><TextBlock Grid.Column="1" Text="Upload" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Anderson - signatures"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Thomas - insurance"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Jackson - appraisal"/><TextBlock Grid.Column="1" Text="Text" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="White - bank stmt"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Harris - VOE"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Martin - updated ID"/><TextBlock Grid.Column="1" Text="Upload" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Young - LOX"/><TextBlock Grid.Column="1" Text="Need" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+    <!-- Agent Follow-Ups -->
+    <Border Style="{StaticResource CardBorder}">
+        <StackPanel>
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="Agent Follow-Ups" Style="{StaticResource CardTitle}" DockPanel.Dock="Left"/>
+                <Border DockPanel.Dock="Right" Background="#10000000" CornerRadius="10" Padding="10,4" Margin="8,0,0,0">
+                    <TextBlock Text="20" FontWeight="Bold" FontSize="12"/>
+                </Border>
+            </DockPanel>
+
+            <ListBox Style="{StaticResource ModernListBox}"
+                     ItemContainerStyle="{StaticResource ModernListItem}"
+                     Height="230"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Keller - prequal"/><TextBlock Grid.Column="1" Text="Send" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="REMAX - status"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Compass - ETA"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="KW - docs out"/><TextBlock Grid.Column="1" Text="Update" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Zillow - lead"/><TextBlock Grid.Column="1" Text="Review" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Redfin - status"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Brooks"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Parker"/><TextBlock Grid.Column="1" Text="Text" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Lewis"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Cox"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Reed"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Flores"/><TextBlock Grid.Column="1" Text="Update" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Barnes"/><TextBlock Grid.Column="1" Text="Send" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Bennett"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Price"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Long"/><TextBlock Grid.Column="1" Text="Text" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Sanders"/><TextBlock Grid.Column="1" Text="Call" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Ross"/><TextBlock Grid.Column="1" Text="Email" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Powell"/><TextBlock Grid.Column="1" Text="Send" Foreground="#6B7280"/></Grid></ListBoxItem>
+                <ListBoxItem><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Agent Hughes"/><TextBlock Grid.Column="1" Text="Update" Foreground="#6B7280"/></Grid></ListBoxItem>
+            </ListBox>
+        </StackPanel>
+    </Border>
+
+</UniformGrid>
+                    </Grid>
+                </TabItem>
+
+                <TabItem><Grid><TextBlock Text="My Day (placeholder)" Foreground="#6B7280" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid></TabItem>
+
+                <TabItem>
+                    <Grid Margin="14">
+                        <Border CornerRadius="16" BorderThickness="1" BorderBrush="#1F000000" Background="White" Padding="10">
+                            <wfi:WindowsFormsHost x:Name="EncompassHost"/>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem><wv2:WebView2 x:Name="TEView" Source="https://totalexpert.net/"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="SNView" Source="https://simplenexus.com/login"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="OutlookView" Source="https://outlook.office.com/mail/"/></TabItem>
+                <TabItem><wv2:WebView2 x:Name="RCView" Source="https://app.ringcentral.com/"/></TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- RIGHT: keep required names -->
+        <Grid Grid.Column="2" Background="#F2F2F2">
+            <Grid x:Name="ChatPeek" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16">
+                <Button x:Name="ChatPeekButton" Width="56" Height="56" Click="ChatToggle_Click" Background="Transparent" BorderThickness="0" Cursor="Hand">
+                    <Image Source="alphanso_icon.png" Stretch="Uniform"/>
+                </Button>
+            </Grid>
+
+            <Border x:Name="ChatDrawer" Background="White" BorderBrush="#1F000000" BorderThickness="1,0,0,0" Visibility="Collapsed">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="10,8">
+                        <TextBlock Text="Alphanso" Foreground="#111827" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="✕" Width="34" Height="34" Background="White" BorderBrush="#1F000000" BorderThickness="1"
+                                Foreground="#111827" Cursor="Hand" Click="ChatToggle_Click"/>
+                    </DockPanel>
+                    <wv2:WebView2 x:Name="ChatView" Grid.Row="1" Source="https://alphamortgage.com/alphanso" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
+
+
+
+
+
